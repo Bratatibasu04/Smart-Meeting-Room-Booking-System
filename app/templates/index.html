@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ app_name }}</title>
+
+  <!-- Bootstrap 5.3 -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+        integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
+        crossorigin="anonymous" />
+
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+  <!-- Custom styles -->
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+
+<body>
+
+<!-- ╔══════════════════════════════════════════╗
+     ║  Navbar                                  ║
+     ╚══════════════════════════════════════════╝ -->
+<nav class="navbar navbar-dark app-navbar sticky-top py-2">
+  <div class="container-fluid px-4">
+    <span class="navbar-brand d-flex align-items-center gap-2">
+      <i class="bi bi-building fs-5"></i>
+      <span>{{ app_name }}</span>
+    </span>
+
+    <div class="d-flex align-items-center gap-3">
+      <!-- Office hours pill -->
+      <span class="badge bg-white bg-opacity-20 text-white d-none d-md-inline-flex align-items-center gap-1 py-2 px-3">
+        <i class="bi bi-clock me-1"></i>Office: 9:00 AM – 6:00 PM
+      </span>
+
+      <!-- Live clock -->
+      <div class="clock-wrapper text-white text-end">
+        <div id="liveClock" class="fw-bold">--:--:--</div>
+        <div id="liveDate"  class="text-white-50" style="font-size:.7rem">Loading…</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+
+<!-- ╔══════════════════════════════════════════╗
+     ║  Main Content                            ║
+     ╚══════════════════════════════════════════╝ -->
+<main class="container-fluid px-4 py-4">
+
+  <!-- Page header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+      <h4 class="fw-bold mb-0">Meeting Room Dashboard</h4>
+      <p class="text-muted mb-0 small">Book, manage and track office meeting rooms</p>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <span id="lastRefreshed" class="refresh-indicator">
+        <span class="refresh-dot"></span>
+        <span>Auto-refresh every 30 s</span>
+      </span>
+      <button class="btn btn-sm btn-primary" onclick="refreshAll()">
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+      </button>
+    </div>
+  </div>
+
+
+  <!-- ── Stats Row ──────────────────────────────── -->
+  <div class="row g-3 mb-4">
+
+    <div class="col-6 col-md-3">
+      <div class="stat-card card p-3 text-center" style="--accent:#4f46e5">
+        <div class="stat-icon text-primary mb-1">
+          <i class="bi bi-building fs-3"></i>
+        </div>
+        <div class="stat-value text-primary" id="statTotal">5</div>
+        <div class="small text-muted mt-1">Total Rooms</div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+      <div class="stat-card card p-3 text-center" style="--accent:#10b981">
+        <div class="stat-icon text-success mb-1">
+          <i class="bi bi-check-circle fs-3"></i>
+        </div>
+        <div class="stat-value text-success" id="statAvailable">—</div>
+        <div class="small text-muted mt-1">Available Now</div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+      <div class="stat-card card p-3 text-center" style="--accent:#ef4444">
+        <div class="stat-icon text-danger mb-1">
+          <i class="bi bi-x-circle fs-3"></i>
+        </div>
+        <div class="stat-value text-danger" id="statOccupied">—</div>
+        <div class="small text-muted mt-1">Occupied</div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+      <div class="stat-card card p-3 text-center" style="--accent:#3b82f6">
+        <div class="stat-icon text-info mb-1">
+          <i class="bi bi-calendar-check fs-3"></i>
+        </div>
+        <div class="stat-value text-info" id="statToday">—</div>
+        <div class="small text-muted mt-1">Bookings Today</div>
+      </div>
+    </div>
+
+  </div><!-- /stats -->
+
+
+  <!-- ── Availability Filter ────────────────────── -->
+  <div class="filter-card card mb-4">
+    <div class="card-body p-4">
+
+      <h6 class="card-title fw-bold mb-1">
+        <i class="bi bi-search me-2 text-primary"></i>Check Room Availability
+      </h6>
+      <p class="text-muted small mb-3">
+        Select a date and time range to see which rooms are free.
+      </p>
+
+      <div class="row g-3 align-items-end">
+
+        <div class="col-sm-6 col-md-3 col-lg-2">
+          <label for="filterDate" class="form-label small fw-semibold">Date</label>
+          <input type="date" id="filterDate" class="form-control" />
+        </div>
+
+        <div class="col-sm-6 col-md-3 col-lg-2">
+          <label for="filterStartTime" class="form-label small fw-semibold">
+            Start Time
+          </label>
+          <input type="time" id="filterStartTime" class="form-control"
+                 min="09:00" max="17:30" />
+        </div>
+
+        <div class="col-sm-6 col-md-3 col-lg-2">
+          <label for="filterEndTime" class="form-label small fw-semibold">
+            End Time
+          </label>
+          <input type="time" id="filterEndTime" class="form-control"
+                 min="09:30" max="18:00" />
+        </div>
+
+        <div class="col-sm-6 col-md-3 col-lg-2">
+          <label for="filterAttendees" class="form-label small fw-semibold">
+            Attendees
+          </label>
+          <input type="number" id="filterAttendees" class="form-control"
+                 min="1" max="15" value="1" />
+        </div>
+
+        <div class="col-sm-12 col-lg-4">
+          <button class="btn btn-primary w-100" onclick="checkAvailability()">
+            <i class="bi bi-search me-1"></i>Check Availability
+          </button>
+        </div>
+
+      </div><!-- /row -->
+
+      <p class="text-muted small mt-3 mb-0">
+        <i class="bi bi-info-circle me-1 text-primary"></i>
+        Office hours: <strong>9:00 AM – 6:00 PM</strong> &nbsp;|&nbsp;
+        Showing rooms that fit <strong id="attendeesHint">1</strong> attendee(s).
+      </p>
+
+    </div>
+  </div><!-- /filter-card -->
+
+
+  <!-- ── Room Cards ─────────────────────────────── -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <span class="section-label">Meeting Rooms</span>
+      &nbsp;
+      <span class="badge bg-secondary" id="availableCount">loading…</span>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-5" id="roomCardsContainer">
+    <!-- populated by JS -->
+  </div>
+
+
+  <!-- ── Bookings Table ─────────────────────────── -->
+  <div class="bookings-card card">
+
+    <!-- Card header -->
+    <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+
+      <h6 class="fw-bold mb-0">
+        <i class="bi bi-calendar3 me-2 text-primary"></i>Bookings
+        <span class="badge bg-primary ms-1" id="bookingsCount">0</span>
+      </h6>
+
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <!-- Room filter -->
+        <select id="tableRoomFilter" class="form-select form-select-sm"
+                style="width:auto; min-width:130px" onchange="loadBookingsTable()">
+          <option value="">All Rooms</option>
+          <!-- populated by JS -->
+        </select>
+
+        <!-- Date filter -->
+        <input type="date" id="tableDate" class="form-control form-control-sm"
+               style="width:auto" onchange="loadBookingsTable()" />
+
+        <!-- History toggle -->
+        <div class="form-check form-switch mb-0 ms-1">
+          <input class="form-check-input" type="checkbox" role="switch"
+                 id="includeHistory" onchange="loadBookingsTable()" />
+          <label class="form-check-label small" for="includeHistory">
+            Show History
+          </label>
+        </div>
+      </div>
+
+    </div><!-- /card-header -->
+
+    <!-- Table -->
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+
+          <thead class="table-light">
+            <tr>
+              <th class="ps-3" style="width:3%">#</th>
+              <th style="width:14%">Room</th>
+              <th style="width:20%">Meeting Title</th>
+              <th style="width:14%">Organizer</th>
+              <th style="width:8%">Attendees</th>
+              <th style="width:10%">Date</th>
+              <th style="width:16%">Time</th>
+              <th style="width:9%">Status</th>
+              <th style="width:6%">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody id="bookingsTableBody">
+            <tr>
+              <td colspan="9" class="text-center py-4 text-muted">
+                <span class="spinner-border spinner-border-sm text-primary me-2"
+                      role="status"></span>Loading…
+              </td>
+            </tr>
+          </tbody>
+
+        </table>
+      </div>
+    </div><!-- /card-body -->
+
+  </div><!-- /bookings-card -->
+
+</main><!-- /main -->
+
+
+<!-- ╔══════════════════════════════════════════╗
+     ║  Booking Modal                           ║
+     ╚══════════════════════════════════════════╝ -->
+<div class="modal fade" id="bookingModal" tabindex="-1"
+     aria-labelledby="bookingModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header modal-primary">
+        <h5 class="modal-title" id="bookingModalLabel">
+          <i class="bi bi-calendar-plus me-2"></i>Book a Meeting Room
+        </h5>
+        <button type="button" class="btn-close btn-close-white"
+                data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body p-4">
+
+        <!-- Inline error -->
+        <div id="bookingFormError" class="alert alert-danger py-2 d-none" role="alert"></div>
+
+        <form id="bookingForm" onsubmit="event.preventDefault(); submitBooking();"
+              novalidate>
+          <!-- Hidden room ID -->
+          <input type="hidden" id="bookRoomId" />
+
+          <!-- Room (read-only) -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Room</label>
+            <input type="text" id="bookRoomName" class="form-control bg-light"
+                   readonly />
+          </div>
+
+          <!-- Meeting title -->
+          <div class="mb-3">
+            <label for="bookTitle" class="form-label fw-semibold small">
+              Meeting Title <span class="text-danger">*</span>
+            </label>
+            <input type="text" id="bookTitle" class="form-control"
+                   placeholder="e.g. Weekly Team Standup"
+                   maxlength="200" required />
+          </div>
+
+          <!-- Organizer -->
+          <div class="mb-3">
+            <label for="bookOrganizer" class="form-label fw-semibold small">
+              Organizer <span class="text-danger">*</span>
+            </label>
+            <input type="text" id="bookOrganizer" class="form-control"
+                   placeholder="Your full name"
+                   maxlength="100" required />
+          </div>
+
+          <!-- Date + Times -->
+          <div class="row g-3 mb-3">
+            <div class="col-sm-4">
+              <label for="bookDate" class="form-label fw-semibold small">
+                Date <span class="text-danger">*</span>
+              </label>
+              <input type="date" id="bookDate" class="form-control" required />
+            </div>
+            <div class="col-sm-4">
+              <label for="bookStartTime" class="form-label fw-semibold small">
+                Start <span class="text-danger">*</span>
+              </label>
+              <input type="time" id="bookStartTime" class="form-control"
+                     min="09:00" max="17:30" required />
+            </div>
+            <div class="col-sm-4">
+              <label for="bookEndTime" class="form-label fw-semibold small">
+                End <span class="text-danger">*</span>
+              </label>
+              <input type="time" id="bookEndTime" class="form-control"
+                     min="09:30" max="18:00" required />
+            </div>
+          </div>
+
+          <!-- Attendees -->
+          <div class="mb-1">
+            <label for="bookAttendees" class="form-label fw-semibold small">
+              Number of Attendees <span class="text-danger">*</span>
+            </label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-people"></i></span>
+              <input type="number" id="bookAttendees" class="form-control"
+                     min="1" value="1" required />
+              <span class="input-group-text text-muted small" id="capacityInfo">
+                Max: —
+              </span>
+            </div>
+          </div>
+
+        </form>
+      </div><!-- /modal-body -->
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">
+          <i class="bi bi-x me-1"></i>Cancel
+        </button>
+        <button type="button" class="btn btn-primary" id="submitBookingBtn"
+                onclick="submitBooking()">
+          <i class="bi bi-check-circle me-1"></i>Confirm Booking
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div><!-- /bookingModal -->
+
+
+<!-- ╔══════════════════════════════════════════╗
+     ║  Delete Confirmation Modal               ║
+     ╚══════════════════════════════════════════╝ -->
+<div class="modal fade" id="deleteModal" tabindex="-1"
+     aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+
+      <div class="modal-header modal-danger">
+        <h5 class="modal-title" id="deleteModalLabel">
+          <i class="bi bi-exclamation-triangle me-2"></i>Cancel Booking
+        </h5>
+        <button type="button" class="btn-close btn-close-white"
+                data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body text-center py-4">
+        <p class="mb-2 text-muted">Are you sure you want to cancel:</p>
+        <strong id="deleteBookingLabel" class="d-block mb-2">—</strong>
+        <p class="text-muted small mb-0">This action cannot be undone.</p>
+      </div>
+
+      <div class="modal-footer justify-content-center gap-2">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">
+          Keep Booking
+        </button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn"
+                onclick="executeDelete()">
+          <i class="bi bi-trash me-1"></i>Cancel Booking
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div><!-- /deleteModal -->
+
+
+<!-- ╔══════════════════════════════════════════╗
+     ║  Toast Container                         ║
+     ╚══════════════════════════════════════════╝ -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3"
+     id="toastContainer" aria-live="polite" aria-atomic="true">
+</div>
+
+
+<!-- ── Footer ──────────────────────────────────── -->
+<footer class="text-center text-muted small py-3 mt-4 border-top">
+  {{ app_name }} &nbsp;·&nbsp; v{{ app_version }} &nbsp;·&nbsp;
+  <i class="bi bi-clock me-1"></i>Office hours: 9:00 AM – 6:00 PM
+</footer>
+
+
+<!-- Bootstrap 5.3 JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
+        crossorigin="anonymous"></script>
+
+<!-- App JS -->
+<script src="/static/js/app.js"></script>
+
+<!-- Keep attendees hint in sync with filter input -->
+<script>
+  document.getElementById("filterAttendees")
+    .addEventListener("input", function () {
+      document.getElementById("attendeesHint").textContent = this.value || "1";
+    });
+</script>
+
+</body>
+</html>
